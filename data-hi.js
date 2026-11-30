@@ -1,4 +1,4 @@
-// Hindi text for Moksha Sopan.
+// Hindi text for Moksha Patam.
 // Each square: [Hindi gloss, teaching, reflection question]
 window.MOKSHA.HI = {
   ROWS: [

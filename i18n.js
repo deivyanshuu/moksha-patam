@@ -1,4 +1,4 @@
-// UI strings for Moksha Sopan. {name}-style placeholders are filled in by t().
+// UI strings for Moksha Patam. {name}-style placeholders are filled in by t().
 window.MOKSHA_I18N = {
   en: {
     subtitle: 'The Game of Self-Inquiry',

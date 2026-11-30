@@ -1,7 +1,7 @@
-# Moksha Sopan · मोक्ष सोपान
+# Moksha Patam · मोक्ष पटम्
 ### The Game of Self-Inquiry
 
-An online version of the ancient Indian board game (Gyan Chaupar / Moksha Patam), the ancestor of snakes and ladders. Every square is a teaching, and every landing is a prompt to reflect together.
+An online version of the ancient Indian board game Moksha Patam (also known as Gyan Chaupar or Paramapadham), the ancestor of snakes and ladders. Every square is a teaching, and every landing is a prompt to reflect together.
 
 - **Play with friends online.** Create a room, share the link, and up to 8 people can join from their own phones or laptops.
 - **Or play on one device.** Pass-and-play mode works fully offline.

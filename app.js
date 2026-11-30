@@ -1,4 +1,4 @@
-/* Moksha Sopan — game client.
+/* Moksha Patam — game client.
  * Modes:
  *   host   – this tab owns the game state and relays it to friends (PeerJS / WebRTC)
  *   client – connected to a host; sends actions, renders state it receives
@@ -1298,7 +1298,7 @@
     sg.addColorStop(0, '#fff6d6'); sg.addColorStop(0.45, '#ffd36b'); sg.addColorStop(1, 'rgba(242,163,58,0)');
     c.fillStyle = sg; c.beginPath(); c.arc(W - 110, 85, 70, 0, 7); c.fill();
 
-    c.fillStyle = '#ffe39a'; c.font = `22px ${FONT_DEV}`; c.fillText('मोक्ष सोपान', PAD, 52);
+    c.fillStyle = '#ffe39a'; c.font = `22px ${FONT_DEV}`; c.fillText('मोक्ष पटम्', PAD, 52);
     c.fillStyle = '#ffffff'; c.font = `700 34px ${hi ? FONT_HI : FONT_TITLE}`;
     c.fillText(fitText(c, t('chartTitle', { name: entry.name }), W - PAD * 2 - 200), PAD, 100);
     c.font = `500 18px ${FONT_UI}`; c.fillStyle = '#d9d1ef';
@@ -1443,7 +1443,7 @@
 
     // footer
     c.fillStyle = C.muted; c.font = `14px ${FONT_UI}`; c.textAlign = 'center';
-    c.fillText(`Moksha Sopan · ${t('subtitle')}`, W / 2, H - 28);
+    c.fillText(`Moksha Patam · ${t('subtitle')}`, W / 2, H - 28);
     c.textAlign = 'left';
     return cv;
   }
@@ -1451,7 +1451,7 @@
   const fileName = (entry) => {
     const d = new Date(entry.started || entry.updated);
     const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return `moksha-sopan-${String(entry.name).replace(/[\\/:*?"<>|\s]+/g, '-')}-${ymd}.png`;
+    return `moksha-patam-${String(entry.name).replace(/[\\/:*?"<>|\s]+/g, '-')}-${ymd}.png`;
   };
 
   async function downloadChart(entry) {
@@ -1789,9 +1789,9 @@
     $('#btn-skip').addEventListener('click', () => { if (mode === 'host' && state) { advanceTurn(state); commit(); } });
     $('#btn-invite').addEventListener('click', async () => {
       const url = `${location.origin}${location.pathname}?room=${roomCode}`;
-      const text = `Moksha Sopan 🪷 ${t('room')} ${roomCode}`;
+      const text = `Moksha Patam 🪷 ${t('room')} ${roomCode}`;
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-        try { await navigator.share({ title: 'Moksha Sopan', text, url }); return; } catch { /* fall through */ }
+        try { await navigator.share({ title: 'Moksha Patam', text, url }); return; } catch { /* fall through */ }
       }
       try { await navigator.clipboard.writeText(url); toast(t('tCopied')); }
       catch { toast(t('tShare', { url }), 8000); }

@@ -1,4 +1,4 @@
-// Moksha Sopan — board data.
+// Moksha Patam — board data.
 // 72 squares, 8 rows of 9. Each row is a cakra (plane of consciousness).
 // Snakes and ladders follow the traditional Gyan Chaupar / Leela layout.
 // Edit freely: everything the game shows comes from this file.
