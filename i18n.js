@@ -57,7 +57,7 @@ window.MOKSHA_I18N = {
     sparkEmpty: 'Your ups and downs will appear here',
     gitaRef: 'Bhagavad Gītā {ref}', recite: '🔊 Recite', stopRecite: '■ Stop',
     reciteOn: 'Shloka recitation on 🕉', reciteOff: 'Shloka recitation off',
-    noVoice: 'No Hindi voice was found on this device, so the shloka can’t be recited aloud.',
+    noVoice: 'Recitation needs a Hindi voice, and this browser has none. Open the game in Chrome or Edge, or add Hindi in Windows Settings › Time & language › Speech.',
     soundOn: 'Sound effects on', soundOff: 'Sound effects off',
   },
 
@@ -118,7 +118,7 @@ window.MOKSHA_I18N = {
     sparkEmpty: 'आपके उतार-चढ़ाव यहाँ दिखेंगे',
     gitaRef: 'श्रीमद्भगवद्गीता {ref}', recite: '🔊 पाठ करें', stopRecite: '■ रोकें',
     reciteOn: 'श्लोक पाठ चालू 🕉', reciteOff: 'श्लोक पाठ बंद',
-    noVoice: 'इस डिवाइस पर हिन्दी आवाज़ नहीं मिली, इसलिए श्लोक का पाठ नहीं हो सकता।',
+    noVoice: 'पाठ के लिए हिन्दी आवाज़ चाहिए, जो इस ब्राउज़र में नहीं है। खेल को Chrome या Edge में खोलें, या Windows Settings › Time & language › Speech में हिन्दी जोड़ें।',
     soundOn: 'ध्वनि प्रभाव चालू', soundOff: 'ध्वनि प्रभाव बंद',
   },
 };

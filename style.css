@@ -483,7 +483,8 @@ html[lang="hi"] .chakra span { font-family: var(--font-hi); text-transform: none
 /* shloka block on cards */
 .shloka { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: linear-gradient(160deg, rgba(255, 214, 120, .14), rgba(255, 214, 120, .04)); border: 1px solid rgba(242, 198, 91, .35); }
 .shloka-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.shloka-ref { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-hi); }
+.shloka-ref { font-family: 'EB Garamond', serif; font-size: 1rem; font-weight: 600; letter-spacing: .06em; font-variant: small-caps; color: var(--gold-hi); }
+.chip-s { font-family: 'EB Garamond', 'Tiro Devanagari Hindi', serif; font-style: italic; font-size: .95rem; }
 html[lang="hi"] .shloka-ref { font-family: var(--font-hi); letter-spacing: 0; font-size: .85rem; text-transform: none; }
 .shloka-dev { font-family: var(--font-dev); font-size: 1.12rem; line-height: 1.6; color: #fff4dc; margin: 0; white-space: pre-line; }
 .shloka-iast { font-family: 'EB Garamond', serif; font-style: italic; font-size: .98rem; line-height: 1.4; color: var(--muted); margin: 6px 0 0; white-space: pre-line; }

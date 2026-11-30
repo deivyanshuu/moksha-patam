@@ -180,18 +180,17 @@
       this.osc(t, 0.09, dest, 'sine', body, this.perc(0.22 * amp, 0.08), body * 0.94);
       this.osc(t, 0.07, dest, 'sine', 150, this.perc(0.25 * amp, 0.06), 110);
     },
-    // wooden dice: rattle in the cupped hand, then bounces on the board that settle
+    // die landing: one soft, muffled wooden "tok" with a tiny settle (no rolling clatter)
     dice() {
       const a = this.fx(); if (!a) return;
-      const dest = this.bus(0.12, 0.9), t0 = a.currentTime + 0.01;
-      for (let i = 0; i < 6; i++) this.knock(t0 + i * 0.045 + Math.random() * 0.02, 0.18, 1500 + Math.random() * 700, dest);
-      let t = t0 + 0.34, gap = 0.13, amp = 1;
-      for (let i = 0; i < 7; i++) {
-        this.knock(t, amp, 700 + Math.random() * 500, dest);
-        if (Math.random() < 0.5) this.knock(t + 0.018, amp * 0.4, 1100 + Math.random() * 600, dest); // second die
-        t += gap * (0.75 + Math.random() * 0.4); gap *= 0.74; amp *= 0.68;
-      }
-      this.noise(t0 + 0.3, 0.5, dest, [['bandpass', 380, 0.9]], (p, tt) => { p.setValueAtTime(0.0001, tt); p.exponentialRampToValueAtTime(0.05, tt + 0.05); p.exponentialRampToValueAtTime(0.0001, tt + 0.5); });
+      const dest = this.bus(0.18, 0.7), t = a.currentTime + 0.8;
+      const soft = (tt, amp, body) => {
+        this.osc(tt, 0.14, dest, 'sine', body, this.perc(0.2 * amp, 0.13, 0.004), body * 0.92);
+        this.osc(tt, 0.1, dest, 'sine', 120, this.perc(0.18 * amp, 0.09, 0.004), 95);
+        this.noise(tt, 0.03, dest, [['lowpass', 1400, 0.7]], this.perc(0.06 * amp, 0.025, 0.002));
+      };
+      soft(t, 1, 520);
+      soft(t + 0.11, 0.35, 560);
     },
     // a soft wooden tap as the token steps
     step() {
@@ -292,9 +291,24 @@
         || vs.find((v) => /^hi/i.test(v.lang))
         || vs.find((v) => /^(sa|mr|ne)/i.test(v.lang)) || null;
     },
-    speak(sh, quiet) {
+    warned: false,
+    // Browsers load voices asynchronously; wait briefly for them before deciding there are none.
+    ready() {
+      if (!('speechSynthesis' in window)) return Promise.resolve();
+      if (speechSynthesis.getVoices().length) return Promise.resolve();
+      return new Promise((res) => {
+        const done = () => { speechSynthesis.removeEventListener?.('voiceschanged', done); res(); };
+        speechSynthesis.addEventListener?.('voiceschanged', done);
+        setTimeout(done, 2000);
+      });
+    },
+    async speak(sh, quiet) {
+      await this.ready();
       const v = this.voice();
-      if (!v) { if (!quiet) toast(t('noVoice'), 5000); return false; }
+      if (!v) {
+        if (!quiet || !this.warned) { this.warned = true; toast(t('noVoice'), 8000); }
+        return false;
+      }
       const my = ++this.token;
       speechSynthesis.cancel();
       Sound.droneStart();
@@ -1815,9 +1829,8 @@
     paintOm();
     omBtn.addEventListener('click', () => {
       Recite.on = !Recite.on; store.set('moksha-recite', Recite.on); paintOm();
-      if (!Recite.on) Recite.stop();
-      else if (!Recite.voice()) { toast(t('noVoice'), 5000); return; }
-      toast(t(Recite.on ? 'reciteOn' : 'reciteOff'));
+      if (!Recite.on) { Recite.stop(); toast(t('reciteOff')); return; }
+      Recite.ready().then(() => toast(Recite.voice() ? t('reciteOn') : t('noVoice'), Recite.voice() ? 3200 : 8000));
     });
     $('#card').addEventListener('click', (e) => {
       const b = e.target.closest('.recite'); if (!b) return;
