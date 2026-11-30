@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Moksha Sopan · The Game of Self-Inquiry</title>
+  <meta name="description" content="Moksha Sopan: the ancient Indian game of snakes and ladders as a journey of self-inquiry. Play online with friends, in English or Hindi.">
+  <meta name="theme-color" content="#2c2766">
+  <meta property="og:title" content="Moksha Sopan · The Game of Self-Inquiry">
+  <meta property="og:description" content="Roll, climb, slip, reflect together, and find your way to liberation.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff6d6'/%3E%3Cstop offset='.6' stop-color='%23f2c65b'/%3E%3Cstop offset='1' stop-color='%23c4862a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%232c2766'/%3E%3Ccircle cx='32' cy='32' r='15' fill='url(%23g)'/%3E%3Cg stroke='%23f2c65b' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Tiro+Devanagari+Hindi:ital@0;1&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+
+  <!-- ============ LOBBY ============ -->
+  <section id="lobby" class="screen lobby">
+    <div class="lobby-card">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="hi">हिन्दी</button>
+      </div>
+      <div class="sun" aria-hidden="true"></div>
+      <p class="dev-title">मोक्ष सोपान</p>
+      <h1>Moksha Sopan</h1>
+      <p class="subtitle" data-i18n="subtitle"></p>
+      <p class="lede" data-i18n="lede"></p>
+
+      <div id="invite" class="invite" hidden>
+        <span id="invite-text"></span>
+      </div>
+      <div id="resume" class="resume"></div>
+
+      <label class="field">
+        <span data-i18n="yourName"></span>
+        <input id="name" maxlength="18" autocomplete="nickname" data-i18n-ph="namePh">
+      </label>
+      <div class="field">
+        <span data-i18n="yourColour"></span>
+        <div id="swatches" class="swatches" role="radiogroup"></div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="online" role="tab" data-i18n="tabOnline"></button>
+        <button class="tab" data-tab="local" role="tab" data-i18n="tabLocal"></button>
+      </div>
+
+      <div class="tabpane" data-pane="online">
+        <button id="btn-join-invite" class="btn primary big" hidden data-i18n="joinGame"></button>
+        <button id="btn-create" class="btn primary big" data-i18n="createRoom"></button>
+        <div class="or"><span data-i18n="orJoin"></span></div>
+        <div class="join-row">
+          <input id="join-code" maxlength="6" data-i18n-ph="codePh" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <button id="btn-join" class="btn" data-i18n="join"></button>
+        </div>
+      </div>
+
+      <div class="tabpane" data-pane="local" hidden>
+        <p class="hint" data-i18n="localHint"></p>
+        <div id="local-list" class="local-list"></div>
+        <div class="join-row">
+          <input id="local-name" maxlength="18" data-i18n-ph="addPh">
+          <button id="btn-local-add" class="btn" data-i18n="add"></button>
+        </div>
+        <button id="btn-local-start" class="btn primary big" style="margin-top:14px" data-i18n="begin"></button>
+      </div>
+
+      <details class="saved" id="saved-wrap">
+        <summary><span data-i18n="savedTitle"></span> <span id="saved-count" class="count"></span></summary>
+        <div id="saved-list" class="saved-list"></div>
+      </details>
+
+      <details class="howto">
+        <summary data-i18n="howto"></summary>
+        <ul id="howto-list"></ul>
+        <p class="footnote" data-i18n="footnote"></p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="game" class="screen game" hidden>
+    <header class="bar">
+      <div class="brand">
+        <span class="brand-dev">मोक्ष सोपान</span>
+        <span class="brand-en">Moksha Sopan</span>
+      </div>
+      <div class="bar-right">
+        <span id="net" class="net"><span id="net-text"></span></span>
+        <button id="btn-invite" class="chip"><span data-i18n="room"></span> <b id="room-code"></b><span class="chip-act"> · <span data-i18n="invite"></span></span></button>
+        <button id="btn-lang" class="icon-btn lang-btn" title="English / हिन्दी" aria-label="English / हिन्दी">अ</button>
+        <button id="btn-paths" class="icon-btn" title="Dim snakes and ladders" aria-label="Dim snakes and ladders">◐</button>
+        <button id="btn-mute" class="icon-btn" title="Sound" aria-label="Sound">🔊</button>
+        <button id="btn-leave" class="icon-btn" title="Leave" aria-label="Leave">✕</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="board-col">
+        <div class="board-frame">
+          <div class="chakras" id="chakras" aria-hidden="true"></div>
+          <div class="board" id="board">
+            <div class="cells" id="cells"></div>
+            <svg id="paths" viewBox="0 0 900 800" aria-hidden="true"></svg>
+            <div class="labels" id="labels" aria-hidden="true"></div>
+            <div class="tokens" id="tokens"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="panel turn">
+          <div class="dice-wrap"><div class="dice" id="dice"></div></div>
+          <div class="turn-info">
+            <div class="turn-text"><i id="turn-dot" class="dot"></i><span id="turn-text"></span></div>
+            <div id="turn-sub" class="turn-sub"></div>
+            <button id="btn-roll" class="btn primary" disabled></button>
+          </div>
+        </div>
+
+        <div class="panel card" id="card"></div>
+
+        <div class="panel journey">
+          <div class="jp-head">
+            <h3 data-i18n="jTitle"></h3>
+            <div id="jp-who" class="jp-who"></div>
+          </div>
+          <div id="jp-stats" class="stats"></div>
+          <svg id="jp-spark" class="spark" viewBox="0 0 320 84" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="jp-lists" class="jp-lists"></div>
+          <div class="jp-actions">
+            <button id="btn-chart" class="btn small" data-i18n="viewChart"></button>
+            <button id="btn-dl" class="btn small primary" data-i18n="dlImg"></button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 data-i18n="seekers"></h3>
+          <ul id="players"></ul>
+          <div id="host-tools" class="host-tools" hidden>
+            <button id="btn-skip" class="btn small ghost" hidden data-i18n="skip"></button>
+            <button id="btn-restart" class="btn small ghost" data-i18n="newGame"></button>
+          </div>
+        </div>
+
+        <div class="panel feed-panel">
+          <h3 data-i18n="activity"></h3>
+          <ol id="feed"></ol>
+          <div class="reacts" id="reacts"></div>
+          <form id="chat" class="chat" autocomplete="off">
+            <input id="chat-input" maxlength="200" data-i18n-ph="chatPh">
+            <button class="btn small" type="submit" data-i18n="send"></button>
+          </form>
+        </div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ============ CELEBRATION ============ -->
+  <div id="celebrate" class="celebrate" hidden>
+    <div class="petals" id="petals"></div>
+    <div class="cel-card">
+      <div class="sun big" aria-hidden="true"></div>
+      <p class="dev-title">मोक्ष</p>
+      <h2 id="cel-title"></h2>
+      <p id="cel-text"></p>
+      <div class="cel-actions">
+        <button class="btn" id="btn-cel-chart" data-i18n="viewChart"></button>
+        <button class="btn primary" id="btn-cel-close" data-i18n="cont"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FLOWCHART MODAL ============ -->
+  <div id="chart-modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="chart-title">
+      <div class="modal-head">
+        <h3 id="chart-title"></h3>
+        <button class="icon-btn" id="btn-chart-close" aria-label="Close">✕</button>
+      </div>
+      <div class="chart-scroll"><img id="chart-img" alt=""></div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btn-chart-dl" data-i18n="dlImg"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="data.js"></script>
+  <script src="data-hi.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
