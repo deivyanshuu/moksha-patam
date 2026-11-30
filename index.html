@@ -37,7 +37,7 @@
 
       <label class="field">
         <span data-i18n="yourName"></span>
-        <input id="name" maxlength="18" autocomplete="nickname" data-i18n-ph="namePh">
+        <input id="name" maxlength="40" autocomplete="nickname" data-i18n-ph="namePh">
       </label>
       <div class="field">
         <span data-i18n="yourColour"></span>
@@ -63,7 +63,7 @@
         <p class="hint" data-i18n="localHint"></p>
         <div id="local-list" class="local-list"></div>
         <div class="join-row">
-          <input id="local-name" maxlength="18" data-i18n-ph="addPh">
+          <input id="local-name" maxlength="40" data-i18n-ph="addPh">
           <button id="btn-local-add" class="btn" data-i18n="add"></button>
         </div>
         <button id="btn-local-start" class="btn primary big" style="margin-top:14px" data-i18n="begin"></button>
@@ -94,6 +94,7 @@
         <button id="btn-invite" class="chip"><span data-i18n="room"></span> <b id="room-code"></b><span class="chip-act"> · <span data-i18n="invite"></span></span></button>
         <button id="btn-lang" class="icon-btn lang-btn" title="English / हिन्दी" aria-label="English / हिन्दी">अ</button>
         <button id="btn-paths" class="icon-btn" title="Dim snakes and ladders" aria-label="Dim snakes and ladders">◐</button>
+        <button id="btn-recite" class="icon-btn om-btn" title="Shloka recitation" aria-label="Shloka recitation">ॐ</button>
         <button id="btn-mute" class="icon-btn" title="Sound" aria-label="Sound">🔊</button>
         <button id="btn-leave" class="icon-btn" title="Leave" aria-label="Leave">✕</button>
       </div>
@@ -116,7 +117,7 @@
         <div class="panel turn">
           <div class="dice-wrap"><div class="dice" id="dice"></div></div>
           <div class="turn-info">
-            <div class="turn-text"><i id="turn-dot" class="dot"></i><span id="turn-text"></span></div>
+            <div class="turn-text"><i id="turn-dot" class="dot"></i><i id="turn-avatar" class="avatar" hidden></i><span id="turn-text"></span></div>
             <div id="turn-sub" class="turn-sub"></div>
             <button id="btn-roll" class="btn primary" disabled></button>
           </div>
@@ -194,6 +195,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="data.js"></script>
   <script src="data-hi.js"></script>
+  <script src="data-gita.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>

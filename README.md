@@ -8,6 +8,8 @@ An online version of the ancient Indian board game (Gyan Chaupar / Moksha Patam)
 - **Hindi or English first.** Switch anytime (the अ / A button). Board labels, teachings, questions and the whole interface change language.
 - **Journey log.** Each player's ladders (ups), snakes (downs), the virtues they landed on and the vices they faced are tracked live, with an ups-and-downs graph.
 - **Saved and exportable.** Every journey is saved automatically in the browser (see *Saved journeys* on the start screen) and can be downloaded as a flowchart image (PNG) to keep or share.
+- **Bhagavad Gita shlokas.** About 30 key squares (moha, mada, karma-yoga, krodha, bhakti, brahman…) carry a Gita verse in Devanagari, with transliteration and meaning. When you land there it is recited aloud in the device's Hindi voice over a soft tanpura drone. Toggle recitation with the ॐ button.
+- **Organic sound.** Wooden dice clatter, a snake's hiss, a halo shimmer for ladders, a temple bell for birth, and a conch plus bell for moksha. All of it is synthesised in the browser, with no audio files.
 - No accounts, no server, no build step. It's just static files.
 
 ## How to play

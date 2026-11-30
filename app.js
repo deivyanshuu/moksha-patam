@@ -22,6 +22,7 @@
   const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const COLORS = ['#ff9933', '#ff6fa3', '#2ad1c9', '#7ad65a', '#8f7dff', '#ffd54a', '#ff5d5d', '#e9e6ff'];
   const MAX_PLAYERS = COLORS.length;
+  const NAME_MAX = 40;
   const REACTS = ['🙏', '✨', '😂', '🔥', '🐍', '🪜', '❤️', '😮'];
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const STEP_MS = REDUCED ? 60 : 190;
@@ -115,48 +116,210 @@
   let jpPid = null;          // whose journey the journey panel shows
 
   // ================= SOUND =================
+  // All sounds are synthesised (no audio files): a small room reverb gives them an organic, acoustic feel.
   const Sound = {
-    ctx: null,
+    ctx: null, out: null, rev: null, noiseBuf: null, drone: null,
     muted: store.get('moksha-muted', false),
     ac() {
-      if (this.muted) return null;
-      if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.ctx = new C(); }
+      if (!this.ctx) {
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+        const a = this.ctx = new C();
+        this.out = a.createDynamicsCompressor();
+        this.out.threshold.value = -14; this.out.ratio.value = 3;
+        this.out.connect(a.destination);
+        this.rev = a.createConvolver();
+        this.rev.buffer = this.impulse(2.6, 2.8);
+        const rg = a.createGain(); rg.gain.value = 0.5;
+        this.rev.connect(rg).connect(this.out);
+        const len = a.sampleRate * 2;
+        this.noiseBuf = a.createBuffer(1, len, a.sampleRate);
+        const d = this.noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      }
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return this.ctx;
     },
-    tone(f, d, { type = 'sine', g = 0.12, at = 0, to = null, attack = 0.01 } = {}) {
-      const a = this.ac(); if (!a) return;
-      const t0 = a.currentTime + at;
-      const o = a.createOscillator(), gn = a.createGain();
-      o.type = type; o.frequency.setValueAtTime(f, t0);
-      if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + d);
-      gn.gain.setValueAtTime(0.0001, t0);
-      gn.gain.exponentialRampToValueAtTime(g, t0 + attack);
-      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-      o.connect(gn).connect(a.destination); o.start(t0); o.stop(t0 + d + 0.05);
+    fx() { return this.muted ? null : this.ac(); },
+    impulse(sec, decay) {
+      const a = this.ctx, len = Math.floor(a.sampleRate * sec), b = a.createBuffer(2, len, a.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+      return b;
     },
-    noise(d, at, g, freq) {
-      const a = this.ac(); if (!a) return;
-      const t0 = a.currentTime + at;
-      const b = a.createBuffer(1, Math.ceil(a.sampleRate * d), a.sampleRate);
-      const ch = b.getChannelData(0);
-      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
-      const src = a.createBufferSource(); src.buffer = b;
-      const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.3;
-      const gn = a.createGain(); gn.gain.value = g;
-      src.connect(f).connect(gn).connect(a.destination); src.start(t0);
+    // output bus with optional reverb send
+    bus(wet = 0.2, gain = 1) {
+      const a = this.ctx, g = a.createGain(); g.gain.value = gain;
+      g.connect(this.out);
+      if (wet) { const s = a.createGain(); s.gain.value = wet; g.connect(s); s.connect(this.rev); }
+      return g;
     },
-    dice() { for (let i = 0; i < 7; i++) this.noise(0.035, i * 0.1 + Math.random() * 0.03, 0.5, 1600 + Math.random() * 2000); },
-    step(n) { this.tone(392 + (n % 9) * 33, 0.09, { type: 'triangle', g: 0.05 }); },
-    up() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, 0.4, { g: 0.08, at: i * 0.1 })); },
-    down() { this.tone(720, 1.0, { type: 'sawtooth', g: 0.03, to: 110 }); this.tone(360, 1.0, { g: 0.07, to: 65 }); },
-    born() { [261.63, 392, 523.25].forEach((f, i) => this.tone(f, 0.9, { g: 0.07, at: i * 0.12 })); },
+    noise(t, dur, dest, filters, env) {
+      const a = this.ctx, src = a.createBufferSource();
+      src.buffer = this.noiseBuf; src.loop = true;
+      let node = src;
+      for (const [type, f, q] of filters) { const bq = a.createBiquadFilter(); bq.type = type; bq.frequency.value = f; bq.Q.value = q ?? 0.7; node.connect(bq); node = bq; }
+      const g = a.createGain(); node.connect(g); g.connect(dest);
+      env(g.gain, t);
+      src.start(t, Math.random()); src.stop(t + dur + 0.05);
+      return g;
+    },
+    osc(t, dur, dest, type, f, env, f2) {
+      const a = this.ctx, o = a.createOscillator(), g = a.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      o.connect(g); g.connect(dest); env(g.gain, t);
+      o.start(t); o.stop(t + dur + 0.05);
+      return o;
+    },
+    perc(peak, decay, attack = 0.002) {
+      return (p, t) => { p.setValueAtTime(0.0001, t); p.exponentialRampToValueAtTime(peak, t + attack); p.exponentialRampToValueAtTime(0.0001, t + decay); };
+    },
+
+    // a single wooden knock: click + hollow body resonance + low thump
+    knock(t, amp, body, dest) {
+      this.noise(t, 0.04, dest, [['bandpass', body * 2.2, 2.5]], this.perc(0.55 * amp, 0.03, 0.001));
+      this.osc(t, 0.09, dest, 'sine', body, this.perc(0.22 * amp, 0.08), body * 0.94);
+      this.osc(t, 0.07, dest, 'sine', 150, this.perc(0.25 * amp, 0.06), 110);
+    },
+    // wooden dice: rattle in the cupped hand, then bounces on the board that settle
+    dice() {
+      const a = this.fx(); if (!a) return;
+      const dest = this.bus(0.12, 0.9), t0 = a.currentTime + 0.01;
+      for (let i = 0; i < 6; i++) this.knock(t0 + i * 0.045 + Math.random() * 0.02, 0.18, 1500 + Math.random() * 700, dest);
+      let t = t0 + 0.34, gap = 0.13, amp = 1;
+      for (let i = 0; i < 7; i++) {
+        this.knock(t, amp, 700 + Math.random() * 500, dest);
+        if (Math.random() < 0.5) this.knock(t + 0.018, amp * 0.4, 1100 + Math.random() * 600, dest); // second die
+        t += gap * (0.75 + Math.random() * 0.4); gap *= 0.74; amp *= 0.68;
+      }
+      this.noise(t0 + 0.3, 0.5, dest, [['bandpass', 380, 0.9]], (p, tt) => { p.setValueAtTime(0.0001, tt); p.exponentialRampToValueAtTime(0.05, tt + 0.05); p.exponentialRampToValueAtTime(0.0001, tt + 0.5); });
+    },
+    // a soft wooden tap as the token steps
+    step() {
+      const a = this.fx(); if (!a) return;
+      this.knock(a.currentTime, 0.16, 1250 + Math.random() * 250, this.bus(0.1, 0.8));
+    },
+    // snake: a breathy hiss with a little tongue flutter, and a low slither
+    snake() {
+      const a = this.fx(); if (!a) return;
+      const dest = this.bus(0.25, 1), t = a.currentTime;
+      const hiss = this.noise(t, 1.5, dest, [['highpass', 3800, 0.7], ['peaking', 6800, 1.2]], (p, tt) => {
+        p.setValueAtTime(0.0001, tt); p.exponentialRampToValueAtTime(0.16, tt + 0.18);
+        p.setValueAtTime(0.16, tt + 0.9); p.exponentialRampToValueAtTime(0.0001, tt + 1.45);
+      });
+      const lfo = a.createOscillator(), lg = a.createGain();
+      lfo.frequency.value = 11; lg.gain.value = 0.05; lfo.connect(lg); lg.connect(hiss.gain);
+      lfo.start(t); lfo.stop(t + 1.5);
+      this.noise(t + 0.1, 1.2, dest, [['lowpass', 500, 0.8]], (p, tt) => { p.setValueAtTime(0.0001, tt); p.exponentialRampToValueAtTime(0.07, tt + 0.3); p.exponentialRampToValueAtTime(0.0001, tt + 1.2); });
+    },
+    // halo: a warm, rising choir-like shimmer with soft bells (ladder)
+    halo() {
+      const a = this.fx(); if (!a) return;
+      const dest = this.bus(0.65, 0.8), t = a.currentTime;
+      const pad = (p, tt) => { p.setValueAtTime(0.0001, tt); p.exponentialRampToValueAtTime(0.028, tt + 0.45); p.setValueAtTime(0.028, tt + 1.0); p.exponentialRampToValueAtTime(0.0001, tt + 2.6); };
+      [293.66, 440, 587.33, 739.99].forEach((f) => { [-4, 4].forEach((c) => this.osc(t, 2.7, dest, 'sine', f * Math.pow(2, c / 1200), pad)); this.osc(t, 2.7, dest, 'triangle', f * 2, (p, tt) => { p.setValueAtTime(0.0001, tt); p.exponentialRampToValueAtTime(0.006, tt + 0.6); p.exponentialRampToValueAtTime(0.0001, tt + 2.4); }); });
+      [880, 1108.73, 1318.51, 1760, 2217.46].forEach((f, i) => this.bell(f, 0.035, 1.6, dest, t + 0.12 + i * 0.11));
+    },
+    // temple bell: inharmonic partials with long decay
+    bell(f, g = 0.1, len = 3, dest = null, at = null) {
+      const a = this.ctx; if (!a) return;
+      dest = dest || this.bus(0.45, 1);
+      const t = at ?? a.currentTime;
+      [[1, 1, 1], [2.0, 0.55, 0.7], [2.76, 0.4, 0.55], [4.07, 0.22, 0.4], [5.4, 0.15, 0.3], [0.5, 0.35, 1.1]].forEach(([r, k, d]) =>
+        this.osc(t, len * d, dest, 'sine', f * r, this.perc(g * k, len * d, 0.003)));
+    },
+    born() { const a = this.fx(); if (!a) return; this.bell(659.25, 0.08, 2.6); this.bell(987.77, 0.05, 2.2, null, a.currentTime + 0.22); },
+    chime() { if (this.fx()) this.bell(1318.5, 0.035, 1.8); },
+    // shankh (conch): breathy, swelling horn tone that bends up into pitch
+    conch(at) {
+      const a = this.ctx, t = at, dest = this.bus(0.55, 1);
+      const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 820; f.Q.value = 1.1;
+      const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+      const g = a.createGain(); f.connect(lp); lp.connect(g); g.connect(dest);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.55);
+      g.gain.setValueAtTime(0.32, t + 1.9); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+      const vib = a.createOscillator(), vg = a.createGain(); vib.frequency.value = 5.2; vg.gain.value = 2.2; vib.connect(vg);
+      [[233.08, 1], [466.16, 0.35], [699.24, 0.12]].forEach(([fr, k]) => {
+        const o = a.createOscillator(), og = a.createGain(); o.type = 'sawtooth';
+        o.frequency.setValueAtTime(fr * 0.9, t); o.frequency.exponentialRampToValueAtTime(fr, t + 0.4);
+        vg.connect(o.frequency); og.gain.value = k; o.connect(og); og.connect(f); o.start(t); o.stop(t + 2.9);
+      });
+      vib.start(t); vib.stop(t + 2.9);
+      this.noise(t, 2.8, dest, [['bandpass', 1300, 1.5]], (p, tt) => { p.setValueAtTime(0.0001, tt); p.exponentialRampToValueAtTime(0.03, tt + 0.5); p.exponentialRampToValueAtTime(0.0001, tt + 2.8); });
+    },
     win() {
-      [[528, 1], [1056, 0.5], [1584, 0.22], [792, 0.35]].forEach(([f, k]) => this.tone(f, 3.4, { g: 0.13 * k, attack: 0.005 }));
-      [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 1.4, { g: 0.06, at: 0.45 + i * 0.18 }));
+      const a = this.fx(); if (!a) return;
+      this.conch(a.currentTime + 0.05);
+      this.bell(329.63, 0.14, 5, null, a.currentTime + 2.4);
     },
-    chime() { this.tone(880, 0.5, { g: 0.04 }); this.tone(1320, 0.6, { g: 0.03, at: 0.08 }); },
+    // tanpura drone (Pa – Sa' – Sa' – Sa) under the recitation
+    droneStart() {
+      const a = this.ac(); if (!a || this.drone) return;
+      const g = a.createGain(); g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.9, a.currentTime + 1.2);
+      g.connect(this.bus(0.5, 1));
+      const sa = 130.81, pattern = [sa * 0.75, sa * 2, sa * 2, sa];
+      let i = 0;
+      const pluck = () => {
+        const t = a.currentTime + 0.02, fr = pattern[i++ % 4];
+        const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+        lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 2.2);
+        const eg = a.createGain(); eg.gain.setValueAtTime(0.0001, t); eg.gain.exponentialRampToValueAtTime(0.03, t + 0.02); eg.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+        lp.connect(eg); eg.connect(g);
+        [-3, 3].forEach((c) => { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr * Math.pow(2, c / 1200); o.connect(lp); o.start(t); o.stop(t + 3.3); });
+      };
+      pluck();
+      this.drone = { g, timer: setInterval(pluck, 650) };
+    },
+    droneStop() {
+      if (!this.drone) return;
+      const { g, timer } = this.drone, a = this.ctx;
+      this.drone = null;
+      g.gain.cancelScheduledValues(a.currentTime);
+      g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 1.5);
+      setTimeout(() => { clearInterval(timer); try { g.disconnect(); } catch { /* ignore */ } }, 1600);
+    },
   };
+
+  // Shloka recitation with the device's Hindi voice (Web Speech API), over the tanpura drone.
+  const Recite = {
+    on: store.get('moksha-recite', true),
+    token: 0,
+    voice() {
+      if (!('speechSynthesis' in window)) return null;
+      const vs = speechSynthesis.getVoices();
+      return vs.find((v) => /^hi/i.test(v.lang) && /google/i.test(v.name))
+        || vs.find((v) => /^hi/i.test(v.lang) && /(swara|madhur|lekha|kalpana|hemant)/i.test(v.name))
+        || vs.find((v) => /^hi/i.test(v.lang))
+        || vs.find((v) => /^(sa|mr|ne)/i.test(v.lang)) || null;
+    },
+    speak(sh, quiet) {
+      const v = this.voice();
+      if (!v) { if (!quiet) toast(t('noVoice'), 5000); return false; }
+      const my = ++this.token;
+      speechSynthesis.cancel();
+      Sound.droneStart();
+      this.paint(sh.ref, true);
+      const lines = sh.dev.split(/[।॥\n]+/).map((s) => s.trim()).filter(Boolean);
+      setTimeout(() => {
+        if (my !== this.token) return;
+        lines.forEach((line, i) => {
+          const u = new SpeechSynthesisUtterance(line);
+          u.voice = v; u.lang = v.lang; u.rate = 0.7; u.pitch = 0.85; u.volume = 1;
+          if (i === lines.length - 1) u.onend = u.onerror = () => { if (my === this.token) this.done(); };
+          speechSynthesis.speak(u);
+        });
+      }, 1300);
+      return true;
+    },
+    stop() { this.token++; if ('speechSynthesis' in window) speechSynthesis.cancel(); this.done(); },
+    done() { Sound.droneStop(); this.paint(null, false); },
+    playing: null,
+    paint(ref, on) {
+      this.playing = on ? ref : null;
+      $$('.recite').forEach((b) => { const p = on && b.dataset.ref === ref; b.classList.toggle('playing', p); b.textContent = p ? t('stopRecite') : t('recite'); });
+    },
+  };
+  if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => {}); }
 
   // ================= GEOMETRY =================
   const rowOf = (n) => Math.floor((n - 1) / 9);
@@ -199,12 +362,18 @@
       const { x, y, r } = cellXY(n);
       const pos = `left:${(x / 9) * 100}%;top:${(y / 8) * 100}%;--hue:${M.ROWS[r].hue}`;
       const [a, b, c] = lang === 'hi' ? [sq.d, HI.SQUARES[n][0], sq.n] : [sq.n, sq.e, sq.d];
-      labels += `<div class="label${n === GOAL ? ' goal' : ''}" style="${pos}"><span class="num">${n}</span><span class="la">${esc(a)}</span><span class="lb">${esc(b)}</span><span class="lc">${esc(c)}</span></div>`;
+      const mark = VIRT.has(n) ? '<i class="mk virt"></i>' : VICE.has(n) ? '<i class="mk vice"></i>' : '';
+      const extra = n === GOAL ? '<span class="sunmark" aria-hidden="true"></span>' : n === 1 ? `<span class="start-tag">${esc(t('chartStart'))}</span>` : '';
+      labels += `<div class="label${n === GOAL ? ' goal' : ''}" style="${pos}">${extra}<span class="num">${n}</span>${mark}<span class="lt"><span class="la">${esc(a)}</span><span class="lb">${esc(b)}</span><span class="lc">${esc(c)}</span></span></div>`;
     }
     $('#labels').innerHTML = labels;
     $$('.cell').forEach((el) => { const n = +el.dataset.n; el.setAttribute('aria-label', `${n}: ${sqName(n)}, ${sqGloss(n)}`); });
+    const lotus = (hue) => `<svg viewBox="0 0 24 16" aria-hidden="true"><g fill="${hue}" stroke="#fff" stroke-opacity=".35" stroke-width=".6">
+      <path d="M12 1c2.6 2.6 2.6 9.4 0 13-2.6-3.6-2.6-10.4 0-13z"/><path d="M4.2 4.8c3.4.6 6.4 5 7.8 9.2-4-1.2-7.6-4.6-7.8-9.2z" opacity=".85"/>
+      <path d="M19.8 4.8c-3.4.6-6.4 5-7.8 9.2 4-1.2 7.6-4.6 7.8-9.2z" opacity=".85"/><path d="M1 10c3.2-.6 7.6 1.6 11 4-4.2.8-8.6-.6-11-4z" opacity=".7"/>
+      <path d="M23 10c-3.2-.6-7.6 1.6-11 4 4.2.8 8.6-.6 11-4z" opacity=".7"/></g></svg>`;
     $('#chakras').innerHTML = M.ROWS.map((row, i) =>
-      `<div class="chakra" style="--hue:${row.hue}" title="${esc(rowTheme(i))}"><i></i><span>${esc(rowName(i))}</span></div>`).reverse().join('');
+      `<div class="chakra" style="--hue:${row.hue}" title="${esc(rowName(i))} · ${esc(rowTheme(i))}">${lotus(row.hue)}<span>${esc(rowName(i))}</span></div>`).reverse().join('');
   }
 
   function drawPaths() {
@@ -233,8 +402,9 @@
     const rails = `M${f(sx + px * w)} ${f(sy + py * w)}L${f(ex + px * w)} ${f(ey + py * w)}M${f(sx - px * w)} ${f(sy - py * w)}L${f(ex - px * w)} ${f(ey - py * w)}`;
     return `<g class="ladder" data-from="${a}" filter="url(#shadow)">
       <path d="${rungs}" stroke="#c48d2c" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-      <path d="${rails}" stroke="#f7d57e" stroke-width="5.5" stroke-linecap="round" fill="none" filter="url(#glow)"/>
-      <path d="${rails}" stroke="#fff3c6" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"/>
+      <path d="${rails}" stroke="#7a5216" stroke-width="7.5" stroke-linecap="round" fill="none" opacity=".55"/>
+      <path d="${rails}" stroke="#eec46a" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="${rails}" stroke="#fff3c6" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".75"/>
       <path data-track="${a}" d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="none"/>
     </g>`;
   }
@@ -385,6 +555,23 @@
       <p class="card-intro" style="margin-top:10px">${esc(t('boardIntro2'))}</p>`;
   }
 
+  function shlokaFor(n, ev) {
+    const G = M.GITA || {};
+    return G[n] || (ev && ev.via && G[ev.viaFrom]) || null;
+  }
+
+  function shlokaHTML(sh) {
+    if (!sh) return '';
+    const playing = Recite.playing === sh.ref;
+    return `<div class="shloka">
+      <div class="shloka-head"><span class="shloka-ref">${esc(t('gitaRef', { ref: sh.ref }))}</span>
+        <button type="button" class="recite${playing ? ' playing' : ''}" data-ref="${esc(sh.ref)}">${esc(playing ? t('stopRecite') : t('recite'))}</button></div>
+      <p class="shloka-dev">${esc(sh.dev)}</p>
+      <p class="shloka-iast">${esc(sh.iast)}</p>
+      <p class="shloka-mean">${esc(lang === 'hi' ? sh.hi : sh.en)}</p>
+    </div>`;
+  }
+
   function showCard(n, ev) {
     lastCard = { n, ev };
     const sq = M.SQUARES[n], r = rowOf(n), row = M.ROWS[r];
@@ -410,7 +597,8 @@
         : `<h2 class="card-name">${esc(sq.n)}</h2><div class="card-eng">${esc(sq.e)}</div>`}
       <p class="card-text">${esc(sqText(n))}</p>
       ${exit}
-      <div class="reflect"><span>${esc(t('reflect'))}</span><p>${esc(sqQ(n))}</p></div>`;
+      <div class="reflect"><span>${esc(t('reflect'))}</span><p>${esc(sqQ(n))}</p></div>
+      ${shlokaHTML(shlokaFor(n, ev))}`;
     card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
   }
 
@@ -431,7 +619,7 @@
   }
 
   function upsertPlayer(s, { pid, name, color }) {
-    name = String(name || '').trim().slice(0, 18) || 'Seeker';
+    name = String(name || '').trim().slice(0, NAME_MAX) || 'Seeker';
     color = COLORS.includes(color) ? color : COLORS[0];
     let p = s.players.find((x) => x.pid === pid);
     if (p) {
@@ -806,14 +994,14 @@
     for (const sq of ev.path) {
       display[pid] = sq;
       placeTokens();
-      Sound.step(sq);
+      Sound.step();
       await sleep(document.hidden ? 0 : STEP_MS);
     }
     if (ev.via) {
       flashCell(ev.viaFrom);
       focusPath(ev.viaFrom);
       await sleep(document.hidden ? 0 : 220);
-      if (ev.via === 'ladder') Sound.up(); else Sound.down();
+      if (ev.via === 'ladder') Sound.halo(); else Sound.snake();
       await slide(pid, ev.viaFrom);
       focusPath(null);
       display[pid] = ev.to;
@@ -823,6 +1011,10 @@
     showCard(ev.to, ev);
     if (ev.win) { Sound.win(); celebrate(ev); }
     else if (ev.extra) toast(t('tAgain', { name: whoName(ev) }));
+    if (Recite.on && !document.hidden) {
+      const sh = shlokaFor(ev.to, ev);
+      if (sh) setTimeout(() => Recite.speak(sh, true), ev.win ? 2600 : 200);
+    }
     await sleep(document.hidden ? 0 : 200);
   }
 
@@ -861,6 +1053,10 @@
     $('#turn-sub').textContent = sub;
     $('#turn-dot').style.setProperty('--c', cur ? cur.color : 'transparent');
     $('#turn-dot').hidden = !cur;
+    const av = $('#turn-avatar');
+    av.hidden = !cur;
+    if (cur) { av.style.setProperty('--c', cur.color); av.textContent = cur.name.trim().charAt(0).toUpperCase(); av.title = cur.name; }
+    $('#turn-text').title = text;
     btn.disabled = !can || animating;
     btn.classList.toggle('ready', can && !animating);
     btn.textContent = cur && cur.pos === 0 ? t('rollSix') : t('rollDie');
@@ -957,13 +1153,15 @@
     const who = $('#jp-who');
     if (!p) { who.innerHTML = ''; $('#jp-stats').innerHTML = ''; $('#jp-spark').innerHTML = ''; $('#jp-lists').innerHTML = ''; return; }
     who.innerHTML = state.players.length > 1 ? state.players.map((x) =>
-      `<button type="button" class="${x.pid === p.pid ? 'on' : ''}" data-jp="${esc(x.pid)}"><i class="dot" style="--c:${x.color}"></i><span>${esc(x.name)}</span></button>`).join('') : '';
+      `<button type="button" class="${x.pid === p.pid ? 'on' : ''}" data-jp="${esc(x.pid)}" title="${esc(x.name)}"><i class="dot" style="--c:${x.color}"></i><span>${esc(x.name)}</span></button>`).join('') : '';
     const s = jstats(p.j || []);
     $('#jp-stats').innerHTML = [
       ['up', s.ups, 'sUps', '🪜'], ['down', s.downs, 'sDowns', '🐍'], ['', s.peak || '–', 'sPeak', ''],
       ['virt', s.virt.length, 'sVirt', ''], ['vice', s.vice.length, 'sVice', ''], ['', s.rolls, 'sRolls', ''],
     ].map(([c, v, k, ic]) => `<div class="stat ${c}"><b>${ic ? `${ic} ` : ''}${v}</b><span>${esc(t(k))}</span></div>`).join('');
-    $('#jp-spark').innerHTML = sparkSVG(p.j || []);
+    const moved = (p.j || []).some((e) => e.l);
+    $('#jp-spark').innerHTML = moved ? sparkSVG(p.j || [])
+      : `<text x="160" y="47" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="13" font-family="Jost, sans-serif">${esc(t('sparkEmpty'))}</text>`;
     $('#jp-lists').innerHTML = `<div><h4>${esc(t('virtMet'))}</h4><div class="chips">${chipList(s.virt, 'virt')}</div></div>
       <div><h4>${esc(t('viceMet'))}</h4><div class="chips">${chipList(s.vice, 'vice')}</div></div>`;
   }
@@ -1375,6 +1573,7 @@
 
   function teardown() {
     saveJournals();
+    Recite.stop();
     mode = null;
     clearTimeout(reconnectTimer);
     offlineTimers.forEach((tm) => clearTimeout(tm)); offlineTimers.clear();
@@ -1405,7 +1604,7 @@
 
   function readName() {
     const input = $('#name');
-    const v = input.value.trim().slice(0, 18);
+    const v = input.value.trim().slice(0, NAME_MAX);
     if (!v) {
       input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
       input.focus();
@@ -1526,7 +1725,7 @@
 
     const addLocal = () => {
       const input = $('#local-name');
-      const name = input.value.trim().slice(0, 18);
+      const name = input.value.trim().slice(0, NAME_MAX);
       if (!name) { input.focus(); return; }
       if (localDraft.length + 1 >= MAX_PLAYERS) { toast(t('tMax', { n: MAX_PLAYERS })); return; }
       const used = new Set([myColor, ...localDraft.map((p) => p.color)]);
@@ -1606,7 +1805,26 @@
     const muteBtn = $('#btn-mute');
     const paintMute = () => { muteBtn.textContent = Sound.muted ? '🔇' : '🔊'; };
     paintMute();
-    muteBtn.addEventListener('click', () => { Sound.muted = !Sound.muted; store.set('moksha-muted', Sound.muted); paintMute(); });
+    muteBtn.addEventListener('click', () => {
+      Sound.muted = !Sound.muted; store.set('moksha-muted', Sound.muted); paintMute();
+      toast(t(Sound.muted ? 'soundOff' : 'soundOn'));
+      if (!Sound.muted) Sound.step();
+    });
+    const omBtn = $('#btn-recite');
+    const paintOm = () => { omBtn.classList.toggle('off', !Recite.on); omBtn.setAttribute('aria-pressed', String(Recite.on)); };
+    paintOm();
+    omBtn.addEventListener('click', () => {
+      Recite.on = !Recite.on; store.set('moksha-recite', Recite.on); paintOm();
+      if (!Recite.on) Recite.stop();
+      else if (!Recite.voice()) { toast(t('noVoice'), 5000); return; }
+      toast(t(Recite.on ? 'reciteOn' : 'reciteOff'));
+    });
+    $('#card').addEventListener('click', (e) => {
+      const b = e.target.closest('.recite'); if (!b) return;
+      if (Recite.playing === b.dataset.ref) { Recite.stop(); return; }
+      const sh = Object.values(M.GITA).find((s) => s.ref === b.dataset.ref);
+      if (sh) { Sound.ac(); Recite.speak(sh); }
+    });
     $('#btn-lang').addEventListener('click', () => setLang(lang === 'hi' ? 'en' : 'hi'));
     $('#btn-leave').addEventListener('click', () => leave(false));
     $('#btn-cel-close').addEventListener('click', () => { $('#celebrate').hidden = true; });

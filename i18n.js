@@ -54,6 +54,11 @@ window.MOKSHA_I18N = {
     chartTitle: 'Journey of {name}', chartStart: 'Start', chartBegin: 'Off the board', rDone: '✦ Liberated · #{p}', rAt: 'Now on square {n}', rUnborn: 'Not yet born',
     cPath: 'The path', cAlt: 'Ups & downs', cRolls: '{n} rolls', lgVirtue: 'virtue', lgVice: 'vice', lgLadder: 'ladder', lgSnake: 'snake', lgRoll: 'roll',
     cMoves: 'move', cSquare: 'square', mokshaTag: '✦ moksha',
+    sparkEmpty: 'Your ups and downs will appear here',
+    gitaRef: 'Bhagavad Gītā {ref}', recite: '🔊 Recite', stopRecite: '■ Stop',
+    reciteOn: 'Shloka recitation on 🕉', reciteOff: 'Shloka recitation off',
+    noVoice: 'No Hindi voice was found on this device, so the shloka can’t be recited aloud.',
+    soundOn: 'Sound effects on', soundOff: 'Sound effects off',
   },
 
   hi: {
@@ -110,5 +115,10 @@ window.MOKSHA_I18N = {
     chartTitle: '{name} की यात्रा', chartStart: 'आरंभ', chartBegin: 'बोर्ड से बाहर', rDone: '✦ मुक्त · #{p}', rAt: 'अभी खाना {n} पर', rUnborn: 'अभी जन्म नहीं हुआ',
     cPath: 'मार्ग', cAlt: 'उतार-चढ़ाव', cRolls: '{n} चालें', lgVirtue: 'सद्गुण', lgVice: 'दुर्गुण', lgLadder: 'सीढ़ी', lgSnake: 'साँप', lgRoll: 'चाल',
     cMoves: 'चाल', cSquare: 'खाना', mokshaTag: '✦ मोक्ष',
+    sparkEmpty: 'आपके उतार-चढ़ाव यहाँ दिखेंगे',
+    gitaRef: 'श्रीमद्भगवद्गीता {ref}', recite: '🔊 पाठ करें', stopRecite: '■ रोकें',
+    reciteOn: 'श्लोक पाठ चालू 🕉', reciteOff: 'श्लोक पाठ बंद',
+    noVoice: 'इस डिवाइस पर हिन्दी आवाज़ नहीं मिली, इसलिए श्लोक का पाठ नहीं हो सकता।',
+    soundOn: 'ध्वनि प्रभाव चालू', soundOff: 'ध्वनि प्रभाव बंद',
   },
 };

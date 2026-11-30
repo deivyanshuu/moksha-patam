@@ -428,6 +428,72 @@ html[lang="hi"] .jp-lists h4 { text-transform: none; letter-spacing: 0; font-siz
 .chart-scroll img { display: block; width: 100%; height: auto; border-radius: 12px; background: #fbf6ea; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px 16px; }
 
+/* ---------- Visual polish ---------- */
+/* Board frame: double golden rule with a dark band between */
+.board {
+  box-shadow:
+    0 0 0 1px rgba(242, 198, 91, .55),
+    0 0 0 .7cqw rgba(36, 28, 92, .75),
+    0 0 0 calc(.7cqw + 1.5px) rgba(242, 198, 91, .5),
+    0 30px 90px rgba(20, 12, 60, .5), 0 0 160px rgba(242, 198, 91, .14);
+}
+.board-frame { padding: 10px 10px 10px 0; }
+/* label plate keeps names readable over snakes & ladders */
+.lt { display: flex; flex-direction: column; align-items: center; max-width: 100%; padding: .22cqw .55cqw .3cqw; border-radius: .7cqw;
+  background: color-mix(in srgb, var(--shade) 42%, transparent); }
+.goal .lt { background: rgba(80, 52, 10, .28); }
+.mk { position: absolute; top: .85cqw; right: .85cqw; width: .9cqw; height: .9cqw; border-radius: 50%; }
+.mk.virt { background: #8fe3b0; box-shadow: 0 0 .8cqw #8fe3b0; }
+.mk.vice { background: #ff9fae; box-shadow: 0 0 .8cqw #ff9fae; }
+.sunmark { position: absolute; left: 50%; top: 50%; width: 9cqw; height: 9cqw; margin: -4.5cqw 0 0 -4.5cqw; border-radius: 50%; pointer-events: none; z-index: -1;
+  background: radial-gradient(circle, rgba(255, 246, 214, .9) 0 12%, rgba(255, 211, 107, .55) 30%, rgba(242, 163, 58, 0) 62%); }
+.sunmark::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 220, 140, .5) 0 4deg, transparent 4deg 18deg);
+  -webkit-mask: radial-gradient(circle, transparent 30%, #000 34%, #000 46%, transparent 56%); mask: radial-gradient(circle, transparent 30%, #000 34%, #000 46%, transparent 56%);
+  animation: spin 50s linear infinite; }
+.label.goal { z-index: 1; }
+.start-tag { position: absolute; bottom: .7cqw; left: 50%; transform: translateX(-50%); font: 600 .75cqw/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase;
+  color: #2a1a00; background: var(--gold); padding: .25cqw .6cqw; border-radius: 999px; white-space: nowrap; }
+html[lang="hi"] .start-tag { font-family: var(--font-hi); letter-spacing: 0; font-size: .95cqw; }
+@container (max-width: 640px) { .mk { width: 1.3cqw; height: 1.3cqw; } .start-tag { display: none; } }
+/* chakra lotus strip */
+.chakra svg { width: 22px; height: 15px; flex: none; filter: drop-shadow(0 0 6px var(--hue)); }
+.chakra span { font-size: .58rem; letter-spacing: .07em; max-height: calc(100% - 26px); overflow: hidden; text-overflow: ellipsis; }
+html[lang="hi"] .chakra span { font-family: var(--font-hi); text-transform: none; letter-spacing: 0; font-size: .72rem; }
+.board-frame { grid-template-columns: 28px minmax(0, 1fr); }
+/* larger tokens */
+.token { width: 4.9cqw; height: 4.9cqw; margin: -2.45cqw 0 0 -2.45cqw; font-size: 2cqw; }
+/* turn panel avatar */
+.avatar { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 1rem/1 var(--font-title); color: rgba(0, 0, 0, .7);
+  background: radial-gradient(circle at 35% 30%, #fff 0 9%, var(--c) 42%, color-mix(in srgb, var(--c) 45%, #000) 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 0 18px var(--c); }
+.turn-text { gap: 11px; min-width: 0; }
+.turn-text span#turn-text { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.25; }
+#turn-dot { display: none; }
+/* long names */
+.p-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.who { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.who .dot { vertical-align: -1px; margin-right: 4px; }
+#feed li, .cel-card h2, .local-item span, .toast { overflow-wrap: anywhere; }
+.jp-who button { max-width: 140px; }
+/* panel headings with a hairline */
+.panel h3 { display: flex; align-items: center; gap: 10px; }
+.panel h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-2), transparent); }
+.jp-head h3::after { display: none; }
+/* shloka block on cards */
+.shloka { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: linear-gradient(160deg, rgba(255, 214, 120, .14), rgba(255, 214, 120, .04)); border: 1px solid rgba(242, 198, 91, .35); }
+.shloka-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.shloka-ref { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-hi); }
+html[lang="hi"] .shloka-ref { font-family: var(--font-hi); letter-spacing: 0; font-size: .85rem; text-transform: none; }
+.shloka-dev { font-family: var(--font-dev); font-size: 1.12rem; line-height: 1.6; color: #fff4dc; margin: 0; white-space: pre-line; }
+.shloka-iast { font-family: 'EB Garamond', serif; font-style: italic; font-size: .98rem; line-height: 1.4; color: var(--muted); margin: 6px 0 0; white-space: pre-line; }
+.shloka-mean { font-family: var(--font-serif); font-size: 1.02rem; line-height: 1.45; margin: 8px 0 0; color: #efe6f7; }
+.recite { border: 1px solid rgba(242, 198, 91, .45); background: rgba(242, 198, 91, .12); color: var(--gold-hi); border-radius: 999px; padding: 3px 11px; cursor: pointer; font-size: .82rem; white-space: nowrap; }
+.recite:hover { background: rgba(242, 198, 91, .24); }
+.recite.playing { animation: glow 1.6s ease-in-out infinite; }
+.icon-btn.off { opacity: .45; }
+.om-btn { font-family: var(--font-dev); font-size: 1.15rem; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1040px) {
   .layout { grid-template-columns: 1fr; padding: 0 16px 16px; }
@@ -439,8 +505,9 @@ html[lang="hi"] .jp-lists h4 { text-transform: none; letter-spacing: 0; font-siz
   .chakras { display: none; }
   .bar { padding: 12px 16px; gap: 8px; }
   .brand-dev, #net-text, .chip-act { display: none; }
-  .brand-en { font-size: .95rem; }
-  .icon-btn { width: 34px; height: 34px; }
+  .brand-en { font-size: .82rem; letter-spacing: .04em; }
+  .bar-right { gap: 5px; }
+  .icon-btn { width: 32px; height: 32px; font-size: .9rem; }
   .lobby-card { padding: 32px 20px 22px; }
   .card-dev { font-size: 2.1rem; }
 }
