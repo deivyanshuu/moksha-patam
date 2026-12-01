@@ -59,6 +59,11 @@ window.MOKSHA_I18N = {
     reciteOn: 'Shloka recitation on 🕉', reciteOff: 'Shloka recitation off',
     noVoice: 'Recitation needs a Hindi voice, and this browser has none. Open the game in Chrome or Edge, or add Hindi in Windows Settings › Time & language › Speech.',
     soundOn: 'Sound effects on', soundOff: 'Sound effects off',
+    smTitle: 'Sound', smRecite: 'Shloka recitation', smRecorded: 'Recorded', smBrowser: 'Browser voice', smOff: 'Off', smOn: 'On',
+    smDrone: 'Tanpura drone', smFx: 'Sound effects', smTest: '🔊 Play a sample shloka',
+    smNoteRec: 'Plays the recorded clip of each verse ({n} of {total} recorded). Verses without a clip use the browser voice.',
+    smNoteBrowser: 'Uses this browser’s Hindi voice. Works best in Chrome or Edge.',
+    smNoteOff: 'Shlokas are shown on the card but not read aloud.',
   },
 
   hi: {
@@ -120,5 +125,10 @@ window.MOKSHA_I18N = {
     reciteOn: 'श्लोक पाठ चालू 🕉', reciteOff: 'श्लोक पाठ बंद',
     noVoice: 'पाठ के लिए हिन्दी आवाज़ चाहिए, जो इस ब्राउज़र में नहीं है। खेल को Chrome या Edge में खोलें, या Windows Settings › Time & language › Speech में हिन्दी जोड़ें।',
     soundOn: 'ध्वनि प्रभाव चालू', soundOff: 'ध्वनि प्रभाव बंद',
+    smTitle: 'ध्वनि', smRecite: 'श्लोक पाठ', smRecorded: 'रिकॉर्डिंग', smBrowser: 'ब्राउज़र की आवाज़', smOff: 'बंद', smOn: 'चालू',
+    smDrone: 'तानपुरा', smFx: 'ध्वनि प्रभाव', smTest: '🔊 एक श्लोक सुनें',
+    smNoteRec: 'हर श्लोक की रिकॉर्डिंग चलती है ({total} में से {n} रिकॉर्ड हैं)। बाकी श्लोक ब्राउज़र की आवाज़ में पढ़े जाते हैं।',
+    smNoteBrowser: 'इस ब्राउज़र की हिन्दी आवाज़ का उपयोग होता है। Chrome या Edge में सबसे अच्छा चलता है।',
+    smNoteOff: 'श्लोक कार्ड पर दिखते हैं, पर पढ़े नहीं जाते।',
   },
 };

@@ -89,6 +89,7 @@
     applyStatic();
     buildLabels();
     refreshLobby();
+    if (window.__paintSoundMenu) window.__paintSoundMenu();
     if (mode) setNet(netKey);
     if (state) {
       renderAll();
@@ -281,7 +282,10 @@
 
   // Shloka recitation with the device's Hindi voice (Web Speech API), over the tanpura drone.
   const Recite = {
-    on: store.get('moksha-recite', true),
+    // 'recorded' (audio files, browser voice for verses without one) | 'browser' | 'off'
+    mode: store.get('moksha-recite-mode', null) || (store.get('moksha-recite', true) ? 'recorded' : 'off'),
+    drone: store.get('moksha-drone', true),
+    get on() { return this.mode !== 'off'; },
     token: 0,
     voice() {
       if (!('speechSynthesis' in window)) return null;
@@ -302,7 +306,30 @@
         setTimeout(done, 2000);
       });
     },
+    clip: null,
+    // Play a recorded file for this verse; resolves false if it can't play.
+    playFile(sh, my) {
+      return new Promise((res) => {
+        const el = new Audio(sh.audio);
+        this.clip = el;
+        el.onended = () => { if (my === this.token) this.done(); };
+        el.onerror = () => res(false);
+        if (this.drone) Sound.droneStart();
+        this.paint(sh.ref, true);
+        setTimeout(() => {
+          if (my !== this.token) return res(true);
+          el.play().then(() => res(true)).catch(() => res(false));
+        }, 1200);
+      });
+    },
     async speak(sh, quiet) {
+      if (this.mode === 'recorded' && sh.audio) {
+        const my = ++this.token;
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        if (this.clip) { this.clip.pause(); this.clip = null; }
+        if (await this.playFile(sh, my)) return true;
+        Sound.droneStop(); this.paint(null, false);
+      }
       await this.ready();
       const v = this.voice();
       if (!v) {
@@ -311,7 +338,7 @@
       }
       const my = ++this.token;
       speechSynthesis.cancel();
-      Sound.droneStart();
+      if (this.drone) Sound.droneStart();
       this.paint(sh.ref, true);
       const lines = sh.dev.split(/[।॥\n]+/).map((s) => s.trim()).filter(Boolean);
       setTimeout(() => {
@@ -325,7 +352,12 @@
       }, 1300);
       return true;
     },
-    stop() { this.token++; if ('speechSynthesis' in window) speechSynthesis.cancel(); this.done(); },
+    stop() {
+      this.token++;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      if (this.clip) { this.clip.pause(); this.clip = null; }
+      this.done();
+    },
     done() { Sound.droneStop(); this.paint(null, false); },
     playing: null,
     paint(ref, on) {
@@ -1820,17 +1852,60 @@
     const paintMute = () => { muteBtn.textContent = Sound.muted ? '🔇' : '🔊'; };
     paintMute();
     muteBtn.addEventListener('click', () => {
-      Sound.muted = !Sound.muted; store.set('moksha-muted', Sound.muted); paintMute();
+      Sound.muted = !Sound.muted; store.set('moksha-muted', Sound.muted);
+      if (window.__paintSoundMenu) window.__paintSoundMenu(); else paintMute();
       toast(t(Sound.muted ? 'soundOff' : 'soundOn'));
-      if (!Sound.muted) Sound.step();
+      if (!Sound.muted) Sound.chime();
     });
-    const omBtn = $('#btn-recite');
-    const paintOm = () => { omBtn.classList.toggle('off', !Recite.on); omBtn.setAttribute('aria-pressed', String(Recite.on)); };
-    paintOm();
-    omBtn.addEventListener('click', () => {
-      Recite.on = !Recite.on; store.set('moksha-recite', Recite.on); paintOm();
-      if (!Recite.on) { Recite.stop(); toast(t('reciteOff')); return; }
-      Recite.ready().then(() => toast(Recite.voice() ? t('reciteOn') : t('noVoice'), Recite.voice() ? 3200 : 8000));
+    // ---- Sound menu (ॐ): recitation source, tanpura drone, sound effects ----
+    const omBtn = $('#btn-recite'), menu = $('#sound-menu');
+    const gitaList = Object.values(M.GITA);
+    const refs = new Set(gitaList.map((s) => s.ref));
+    const recorded = new Set(gitaList.filter((s) => s.audio).map((s) => s.ref));
+    const paintMenu = () => {
+      const vals = { recite: Recite.mode, drone: Recite.drone ? 'on' : 'off', fx: Sound.muted ? 'off' : 'on' };
+      $$('.seg', menu).forEach((seg) => $$('button', seg).forEach((b) => b.classList.toggle('on', b.dataset.v === vals[seg.dataset.seg])));
+      $('#sm-note').textContent = Recite.mode === 'recorded' ? t('smNoteRec', { n: recorded.size, total: refs.size })
+        : Recite.mode === 'browser' ? t('smNoteBrowser') : t('smNoteOff');
+      omBtn.classList.toggle('off', !Recite.on);
+      paintMute();
+    };
+    window.__paintSoundMenu = paintMenu; // re-run on language change
+    paintMenu();
+    const closeMenu = () => { menu.hidden = true; omBtn.setAttribute('aria-expanded', 'false'); };
+    omBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.hidden = !menu.hidden;
+      omBtn.setAttribute('aria-expanded', String(!menu.hidden));
+      if (!menu.hidden) paintMenu();
+    });
+    document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.menu-wrap')) closeMenu(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+    menu.addEventListener('click', (e) => {
+      const b = e.target.closest('.seg button');
+      if (b) {
+        const which = b.closest('.seg').dataset.seg, v = b.dataset.v;
+        Sound.ac();
+        if (which === 'recite') {
+          Recite.mode = v; store.set('moksha-recite-mode', v);
+          if (v === 'off') Recite.stop();
+          else if (v === 'browser' || recorded.size < refs.size) Recite.ready().then(() => { if (!Recite.voice() && Recite.mode !== 'off') toast(t('noVoice'), 8000); });
+        } else if (which === 'drone') {
+          Recite.drone = v === 'on'; store.set('moksha-drone', Recite.drone);
+          if (!Recite.drone) Sound.droneStop();
+        } else if (which === 'fx') {
+          Sound.muted = v === 'off'; store.set('moksha-muted', Sound.muted);
+          if (!Sound.muted) Sound.chime();
+        }
+        paintMenu();
+        return;
+      }
+      if (e.target.closest('#sm-test')) {
+        const sample = M.GITA[19];
+        if (Recite.playing) { Recite.stop(); return; }
+        if (Recite.mode === 'off') { toast(t('smNoteOff')); return; }
+        Recite.speak(sample);
+      }
     });
     $('#card').addEventListener('click', (e) => {
       const b = e.target.closest('.recite'); if (!b) return;

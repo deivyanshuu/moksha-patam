@@ -94,7 +94,36 @@
         <button id="btn-invite" class="chip"><span data-i18n="room"></span> <b id="room-code"></b><span class="chip-act"> · <span data-i18n="invite"></span></span></button>
         <button id="btn-lang" class="icon-btn lang-btn" title="English / हिन्दी" aria-label="English / हिन्दी">अ</button>
         <button id="btn-paths" class="icon-btn" title="Dim snakes and ladders" aria-label="Dim snakes and ladders">◐</button>
-        <button id="btn-recite" class="icon-btn om-btn" title="Shloka recitation" aria-label="Shloka recitation">ॐ</button>
+        <div class="menu-wrap">
+          <button id="btn-recite" class="icon-btn om-btn" title="Sound &amp; recitation" aria-label="Sound &amp; recitation" aria-haspopup="true" aria-expanded="false">ॐ</button>
+          <div id="sound-menu" class="sound-menu" hidden role="dialog" aria-label="Sound">
+            <h4 data-i18n="smTitle"></h4>
+            <div class="sm-row">
+              <span data-i18n="smRecite"></span>
+              <div class="seg" data-seg="recite">
+                <button type="button" data-v="recorded" data-i18n="smRecorded"></button>
+                <button type="button" data-v="browser" data-i18n="smBrowser"></button>
+                <button type="button" data-v="off" data-i18n="smOff"></button>
+              </div>
+              <small id="sm-note" class="sm-note"></small>
+            </div>
+            <div class="sm-row">
+              <span data-i18n="smDrone"></span>
+              <div class="seg" data-seg="drone">
+                <button type="button" data-v="on" data-i18n="smOn"></button>
+                <button type="button" data-v="off" data-i18n="smOff"></button>
+              </div>
+            </div>
+            <div class="sm-row">
+              <span data-i18n="smFx"></span>
+              <div class="seg" data-seg="fx">
+                <button type="button" data-v="on" data-i18n="smOn"></button>
+                <button type="button" data-v="off" data-i18n="smOff"></button>
+              </div>
+            </div>
+            <button type="button" id="sm-test" class="btn small" data-i18n="smTest"></button>
+          </div>
+        </div>
         <button id="btn-mute" class="icon-btn" title="Sound" aria-label="Sound">🔊</button>
         <button id="btn-leave" class="icon-btn" title="Leave" aria-label="Leave">✕</button>
       </div>

@@ -179,7 +179,10 @@ window.MOKSHA.GITA = (() => {
     44: '5.15', 46: '2.16', 52: '16.2', 54: '18.66', 55: '3.27', 56: '8.13', 60: '2.50', 62: '6.21',
     63: '14.8', 66: '5.21', 68: '2.72', 70: '14.5', 71: '3.37', 72: '14.8',
   };
+  // Verses that have a recording in audio/<ref>.mp3 (e.g. audio/2.47.mp3).
+  // A verse listed here plays its recording; any other verse falls back to the browser's Hindi voice.
+  const AUDIO = [];
   const out = {};
-  for (const [sq, ref] of Object.entries(MAP)) out[sq] = { ref, ...V[ref] };
+  for (const [sq, ref] of Object.entries(MAP)) out[sq] = { ref, ...V[ref], audio: AUDIO.includes(ref) ? `audio/${ref}.mp3` : null };
   return out;
 })();

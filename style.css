@@ -495,6 +495,20 @@ html[lang="hi"] .shloka-ref { font-family: var(--font-hi); letter-spacing: 0; fo
 .icon-btn.off { opacity: .45; }
 .om-btn { font-family: var(--font-dev); font-size: 1.15rem; }
 
+/* ---------- Sound menu ---------- */
+.menu-wrap { position: relative; }
+.sound-menu { position: absolute; top: calc(100% + 10px); right: -60px; z-index: 40; width: 300px; max-width: calc(100vw - 24px);
+  background: #3a3180; border: 1px solid var(--line-2); border-radius: 16px; padding: 14px 16px 16px; box-shadow: 0 24px 70px rgba(10, 6, 40, .55); animation: toastIn .2s ease-out; }
+.sound-menu h4 { margin: 0 0 10px; font-family: var(--font-title); color: var(--gold-hi); font-size: .85rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 500; }
+html[lang="hi"] .sound-menu h4 { font-family: var(--font-hi); letter-spacing: 0; font-size: 1rem; }
+.sm-row { margin-bottom: 12px; }
+.sm-row > span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+.seg { display: flex; background: rgba(0, 0, 0, .18); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { flex: 1; border: 0; background: none; cursor: pointer; padding: .4em .5em; border-radius: 999px; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+.seg button.on { background: rgba(242, 198, 91, .22); color: var(--gold-hi); }
+.sm-note { display: block; margin-top: 6px; font-size: .78rem; color: var(--faint); line-height: 1.35; }
+#sm-test { width: 100%; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1040px) {
   .layout { grid-template-columns: 1fr; padding: 0 16px 16px; }
