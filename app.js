@@ -615,6 +615,7 @@
       <p class="shloka-dev">${esc(sh.dev)}</p>
       <p class="shloka-iast">${esc(sh.iast)}</p>
       <p class="shloka-mean">${esc(lang === 'hi' ? sh.hi : sh.en)}</p>
+      ${sh.credit ? `<p class="shloka-credit">🎙 ${esc(t('chantBy'))} <a href="${esc(sh.credit.url)}" target="_blank" rel="noopener">${esc(sh.credit.by)}</a> · Wikimedia Commons · <a href="${esc(sh.credit.licenseUrl)}" target="_blank" rel="noopener">${esc(sh.credit.license)}</a></p>` : ''}
     </div>`;
   }
 
@@ -1889,7 +1890,7 @@
         if (which === 'recite') {
           Recite.mode = v; store.set('moksha-recite-mode', v);
           if (v === 'off') Recite.stop();
-          else if (v === 'browser' || recorded.size < refs.size) Recite.ready().then(() => { if (!Recite.voice() && Recite.mode !== 'off') toast(t('noVoice'), 8000); });
+          else if (v === 'browser') Recite.ready().then(() => { if (!Recite.voice() && Recite.mode !== 'off') toast(t('noVoice'), 8000); });
         } else if (which === 'drone') {
           Recite.drone = v === 'on'; store.set('moksha-drone', Recite.drone);
           if (!Recite.drone) Sound.droneStop();

@@ -9,6 +9,7 @@ An online version of the ancient Indian board game Moksha Patam (also known as G
 - **Journey log.** Each player's ladders (ups), snakes (downs), the virtues they landed on and the vices they faced are tracked live, with an ups-and-downs graph.
 - **Saved and exportable.** Every journey is saved automatically in the browser (see *Saved journeys* on the start screen) and can be downloaded as a flowchart image (PNG) to keep or share.
 - **Bhagavad Gita shlokas.** About 30 key squares (moha, mada, karma-yoga, krodha, bhakti, brahman…) carry a Gita verse in Devanagari, with transliteration and meaning. When you land there it is recited aloud in the device's Hindi voice over a soft tanpura drone. Toggle recitation with the ॐ button.
+- **Real chanting where it's freely available.** Verses 3.27, 3.35 and 3.37 play human chanting recorded by NehalDaveND (Wikimedia Commons, CC BY-SA 4.0; see `audio/CREDITS.md`). Players choose *Recorded*, *Browser voice* or *Off* in the ॐ Sound menu.
 - **Organic sound.** Wooden dice clatter, a snake's hiss, a halo shimmer for ladders, a temple bell for birth, and a conch plus bell for moksha. All of it is synthesised in the browser, with no audio files.
 - No accounts, no server, no build step. It's just static files.
 

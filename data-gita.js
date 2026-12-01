@@ -181,8 +181,20 @@ window.MOKSHA.GITA = (() => {
   };
   // Verses that have a recording in audio/<ref>.mp3 (e.g. audio/2.47.mp3).
   // A verse listed here plays its recording; any other verse falls back to the browser's Hindi voice.
-  const AUDIO = [];
+  // Credits are required by the recordings' licences (see audio/CREDITS.md).
+  const NEHAL = {
+    by: 'NehalDaveND', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    source: (v) => `https://commons.wikimedia.org/wiki/File:Gita_c_3_${v}.wav`,
+  };
+  const AUDIO = {
+    '3.27': { ...NEHAL, url: NEHAL.source(27) },
+    '3.35': { ...NEHAL, url: NEHAL.source(35) },
+    '3.37': { ...NEHAL, url: NEHAL.source(37) },
+  };
   const out = {};
-  for (const [sq, ref] of Object.entries(MAP)) out[sq] = { ref, ...V[ref], audio: AUDIO.includes(ref) ? `audio/${ref}.mp3` : null };
+  for (const [sq, ref] of Object.entries(MAP)) {
+    const a = AUDIO[ref];
+    out[sq] = { ref, ...V[ref], audio: a ? `audio/${ref}.mp3` : null, credit: a ? { by: a.by, license: a.license, licenseUrl: a.licenseUrl, url: a.url } : null };
+  }
   return out;
 })();
